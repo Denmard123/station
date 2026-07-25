@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAKURA STATION — Senja Musim Gugur di Kanvas Pixel</title>
+<meta name="description" content="Stasiun kereta pixel art bernuansa senja musim gugur: sakura melambai, kelopak berguguran, kereta lewat berkala, dan ambience audio prosedural. Ringan, responsif, tanpa dependensi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;600;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0608;
+    --bg-elevated:#130b0f;
+    --panel:#1c1116;
+    --panel-2:#24161c;
+    --line:#3a2530;
+    --text:#f5e9e4;
+    --text-muted:#b89aa0;
+    --sakura:#ff9fc0;
+    --sakura-soft:#ffc0d8;
+    --amber:#f4a86a;
+    --dusk:#5a2f4a;
+    --gold-line:#e0c060;
+    --font-display:'Shippori Mincho', serif;
+    --font-body:'Work Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --radius:16px;
+    --ease:cubic-bezier(.22,1,.36,1);
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--font-body);
+    line-height:1.65;
+    overflow-x:hidden;
+  }
+  img,canvas{display:block; max-width:100%;}
+  a{color:inherit; text-decoration:none;}
+  ul{list-style:none;}
+  .wrap{width:100%; max-width:1140px; margin:0 auto; padding:0 24px;}
+  section{position:relative;}
+
+  body::before{
+    content:'';
+    position:fixed; inset:0;
+    background:
+      radial-gradient(1100px 620px at 50% -10%, rgba(255,159,192,0.08), transparent 60%),
+      radial-gradient(900px 500px at 90% 15%, rgba(244,168,106,0.06), transparent 55%);
+    pointer-events:none;
+    z-index:0;
+  }
+
+  /* ---- drifting petals: ambient signature motif carried through the whole page ---- */
+  .petal-field{
+    position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:1;
+  }
+  .petal-field span{
+    position:absolute; top:-5%;
+    width:6px; height:6px; border-radius:60% 0 60% 0;
+    background:var(--sakura-soft);
+    opacity:0.55;
+    animation:petal-fall linear infinite;
+  }
+  @keyframes petal-fall{
+    0%{ transform:translate(0,0) rotate(0deg); }
+    100%{ transform:translate(var(--drift,30px), 108vh) rotate(300deg); }
+  }
+
+  /* ============ NAV ============ */
+  header{
+    position:sticky; top:0; z-index:100;
+    background:rgba(10,6,8,0.82);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .nav{display:flex; align-items:center; justify-content:space-between; height:70px;}
+  .logo{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; font-size:17px; letter-spacing:0.5px;}
+  .logo-mark{
+    width:9px; height:9px; border-radius:60% 0 60% 0;
+    background:var(--sakura); flex:none;
+    box-shadow:0 0 10px rgba(255,159,192,0.7);
+  }
+  .nav-links{display:flex; align-items:center; gap:34px; font-size:13.5px; letter-spacing:0.4px; color:var(--text-muted);}
+  .nav-links a{position:relative; padding:4px 0; transition:color .2s var(--ease);}
+  .nav-links a:hover{color:var(--text);}
+  .nav-links a::after{content:''; position:absolute; left:0; bottom:-2px; width:0; height:1.5px; background:var(--amber); transition:width .25s var(--ease);}
+  .nav-links a:hover::after{width:100%;}
+  .nav-cta{
+    display:inline-flex; align-items:center; gap:8px;
+    background:linear-gradient(120deg, var(--sakura), var(--amber));
+    color:#2a0f16; font-weight:600; font-size:13px;
+    padding:10px 18px; border-radius:999px;
+    transition:transform .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .nav-cta:hover{transform:translateY(-1px); box-shadow:0 10px 24px -8px rgba(255,159,192,0.5);}
+
+  .hamburger{
+    display:none; flex-direction:column; justify-content:center; gap:5px;
+    width:38px; height:38px; background:transparent; border:1px solid var(--line);
+    border-radius:8px; cursor:pointer; z-index:110;
+  }
+  .hamburger span{display:block; width:18px; height:2px; margin:0 auto; background:var(--text); transition:transform .3s var(--ease), opacity .3s var(--ease);}
+  .hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+  .hamburger.open span:nth-child(2){opacity:0;}
+  .hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+  .mobile-menu{
+    position:fixed; inset:70px 0 0 0;
+    background:rgba(10,6,8,0.98);
+    backdrop-filter:blur(14px);
+    display:flex; flex-direction:column; padding:32px 24px; gap:4px;
+    transform:translateY(-12px); opacity:0; visibility:hidden;
+    transition:opacity .25s var(--ease), transform .25s var(--ease), visibility .25s;
+    z-index:99;
+  }
+  .mobile-menu.open{opacity:1; transform:translateY(0); visibility:visible;}
+  .mobile-menu a{font-family:var(--font-display); font-size:22px; font-weight:600; padding:16px 4px; border-bottom:1px solid var(--line);}
+  .mobile-menu .nav-cta{margin-top:20px; justify-content:center;}
+
+  /* ============ HERO ============ */
+  .hero{padding:72px 0 30px; text-align:center;}
+  .eyebrow{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-body); font-size:11.5px; letter-spacing:2.5px; text-transform:uppercase;
+    color:var(--amber);
+    background:rgba(244,168,106,0.08);
+    border:1px solid rgba(244,168,106,0.25);
+    padding:8px 14px; border-radius:999px; margin-bottom:24px;
+  }
+  .eyebrow::before{content:''; width:6px; height:6px; border-radius:60% 0 60% 0; background:var(--sakura);}
+  h1{
+    font-family:var(--font-display); font-weight:700;
+    font-size:clamp(30px, 5vw, 52px); line-height:1.18; letter-spacing:0.01em;
+    max-width:18ch; margin:0 auto;
+  }
+  h1 .accent{
+    background:linear-gradient(100deg, var(--sakura), var(--amber));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero-sub{margin:22px auto 0; font-size:16px; color:var(--text-muted); max-width:54ch;}
+  .hero-actions{display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin-top:30px;}
+  .btn{
+    display:inline-flex; align-items:center; gap:9px; padding:14px 24px; border-radius:999px;
+    font-weight:600; font-size:14.5px; cursor:pointer; border:none;
+    transition:transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
+  }
+  .btn-primary{background:var(--sakura); color:#2a0f16;}
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 12px 26px -10px rgba(255,159,192,0.6);}
+  .btn-ghost{background:transparent; color:var(--text); border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--amber); color:var(--amber);}
+
+  /* ---- scene frame ---- */
+  .stage-wrap{margin-top:52px; display:flex; justify-content:center;}
+  .stage-frame{
+    position:relative;
+    border-radius:20px;
+    padding:1px;
+    background:linear-gradient(140deg, rgba(255,159,192,0.35), rgba(244,168,106,0.2) 50%, rgba(255,159,192,0.1));
+    box-shadow:0 40px 100px -40px rgba(0,0,0,0.85);
+    max-width:100%;
+  }
+  .stage-inner{
+    border-radius:19px; overflow:hidden; background:#000;
+    box-shadow:0 0 90px rgba(255,140,170,0.10), 0 0 200px rgba(255,170,90,0.06);
+    position:relative;
+    width:min(90vw, 960px);
+  }
+  .stage-inner canvas{width:100%; height:auto; aspect-ratio:192/108; image-rendering:pixelated;}
+  .stage-caption{
+    position:absolute; bottom:10px; right:14px;
+    color:rgba(255,255,255,0.28); font-size:10.5px; letter-spacing:2px;
+    text-transform:uppercase; pointer-events:none;
+  }
+  .stage-sound{
+    position:absolute; top:10px; left:10px;
+    background:rgba(18,10,12,0.6); border:1px solid rgba(255,160,190,0.4);
+    color:#ffc9dc; font-family:var(--font-body); font-size:11px; letter-spacing:0.5px;
+    padding:7px 12px; border-radius:5px; cursor:pointer; backdrop-filter:blur(2px);
+    transition:opacity .3s, background .2s; z-index:5;
+  }
+  .stage-sound:hover{background:rgba(255,160,190,0.2);}
+
+  /* ============ STATS ============ */
+  .stats{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:1px;
+    background:var(--line); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden; margin:64px 0;
+  }
+  .stat{background:var(--bg-elevated); padding:26px 20px;}
+  .stat b{display:block; font-family:var(--font-display); font-size:27px; font-weight:700; color:var(--sakura);}
+  .stat span{font-size:12.5px; color:var(--text-muted);}
+
+  /* ============ SECTION HEADS ============ */
+  .section-head{max-width:62ch; margin-bottom:44px;}
+  .section-head .eyebrow{margin-bottom:16px;}
+  .section-head h2{font-family:var(--font-display); font-size:clamp(25px, 3.4vw, 36px); font-weight:700;}
+  .section-head p{margin-top:14px; color:var(--text-muted); font-size:15.5px;}
+
+  /* ============ FEATURE GRID ============ */
+  .features{padding:36px 0 20px;}
+  .feature-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  .feature-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:26px 24px;
+    transition:border-color .25s var(--ease), transform .25s var(--ease);
+  }
+  .feature-card:hover{border-color:rgba(255,159,192,0.45); transform:translateY(-3px);}
+  .feature-icon{
+    width:38px; height:38px; border-radius:50%;
+    background:var(--panel-2); border:1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:18px; color:var(--amber); font-size:15px;
+  }
+  .feature-card h3{font-family:var(--font-display); font-size:17px; font-weight:700; margin-bottom:9px;}
+  .feature-card p{font-size:14px; color:var(--text-muted);}
+  .feature-card.wide{grid-column:span 2;}
+
+  .reveal{opacity:0; transform:translateY(28px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+  .reveal.in-view{opacity:1; transform:translateY(0);}
+  .reveal-stagger .reveal:nth-child(1){transition-delay:.02s;}
+  .reveal-stagger .reveal:nth-child(2){transition-delay:.09s;}
+  .reveal-stagger .reveal:nth-child(3){transition-delay:.16s;}
+  .reveal-stagger .reveal:nth-child(4){transition-delay:.23s;}
+  .reveal-stagger .reveal:nth-child(5){transition-delay:.30s;}
+  .reveal-stagger .reveal:nth-child(6){transition-delay:.37s;}
+  .slide-left{opacity:0; transform:translateX(-40px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+  .slide-left.in-view{opacity:1; transform:translateX(0);}
+  .slide-right{opacity:0; transform:translateX(40px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+  .slide-right.in-view{opacity:1; transform:translateX(0);}
+
+  /* ============ AUDIO LAYERS SHOWCASE ============ */
+  .audio{padding:58px 0;}
+  .audio-panel{
+    display:grid; grid-template-columns:1fr 1fr; gap:0;
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;
+  }
+  .audio-copy{padding:40px;}
+  .audio-copy h3{font-family:var(--font-display); font-size:23px; font-weight:700; margin-bottom:14px;}
+  .audio-copy p{color:var(--text-muted); font-size:14.5px;}
+  .audio-layers{padding:40px; background:var(--bg-elevated); border-left:1px solid var(--line); display:flex; flex-direction:column; gap:14px;}
+  .layer-row{display:flex; align-items:center; gap:14px;}
+  .layer-dot{width:9px; height:9px; border-radius:50%; flex:none;}
+  .layer-row h5{font-family:var(--font-display); font-size:14.5px; font-weight:600;}
+  .layer-row span{display:block; font-size:12px; color:var(--text-muted); margin-top:2px;}
+
+  /* ============ EMBED / HOW-TO ============ */
+  .embed{padding:20px 0 70px;}
+  .embed-panel{display:grid; grid-template-columns:1fr 1fr; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden;}
+  .embed-copy{padding:40px;}
+  .embed-copy h3{font-family:var(--font-display); font-size:23px; font-weight:700; margin-bottom:14px;}
+  .embed-copy p{color:var(--text-muted); font-size:14.5px; margin-bottom:22px;}
+  .embed-list{display:flex; flex-direction:column; gap:12px;}
+  .embed-list li{display:flex; gap:12px; align-items:flex-start; font-size:14px;}
+  .embed-list li::before{content:'✦'; color:var(--sakura); flex:none; margin-top:1px; font-size:12px;}
+  .code-side{
+    background:#0f0810; padding:32px; font-family:ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size:12.5px;
+    color:#e0cdd4; overflow-x:auto; border-left:1px solid var(--line);
+  }
+  .code-side .c-tag{color:var(--sakura);}
+  .code-side .c-attr{color:var(--amber);}
+  .code-side .c-str{color:#a8e0c0;}
+  .code-side .c-com{color:#6b525c;}
+
+  /* ============ FOOTER ============ */
+  footer{border-top:1px solid var(--line); padding:36px 0;}
+  .footer-row{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; font-size:13px; color:var(--text-muted);}
+  .footer-row .logo{opacity:0.85;}
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:900px){
+    .nav-links, .nav .nav-cta{display:none;}
+    .hamburger{display:flex;}
+    .feature-grid{grid-template-columns:repeat(2,1fr);}
+    .feature-card.wide{grid-column:span 2;}
+    .audio-panel{grid-template-columns:1fr;}
+    .audio-layers{border-left:none; border-top:1px solid var(--line);}
+    .embed-panel{grid-template-columns:1fr;}
+    .code-side{border-left:none; border-top:1px solid var(--line);}
+    .stats{grid-template-columns:repeat(2,1fr);}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px;}
+    h1{max-width:none;}
+    .feature-grid{grid-template-columns:1fr;}
+    .feature-card.wide{grid-column:span 1;}
+    .stats{grid-template-columns:1fr 1fr;}
+    .stage-frame{border-radius:16px;}
+    .stage-inner{border-radius:15px;}
+    .hero{padding:40px 0 16px;}
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+    html{scroll-behavior:auto;}
+    .petal-field{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="petal-field" id="petalField"></div>
+
+<header>
+  <div class="wrap nav">
+    <a href="#top" class="logo"><span class="logo-mark"></span>SAKURA STATION</a>
+    <nav class="nav-links">
+      <a href="#demo">Demo</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#audio">Ambience</a>
+      <a href="#sematkan">Sematkan</a>
+    </nav>
+    <a href="#demo" class="nav-cta">Kunjungi Stasiun</a>
+    <button class="hamburger" id="hamburger" aria-label="Buka menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<nav class="mobile-menu" id="mobileMenu">
+  <a href="#demo">Demo</a>
+  <a href="#fitur">Fitur</a>
+  <a href="#audio">Ambience</a>
+  <a href="#sematkan">Sematkan</a>
+  <a href="#demo" class="nav-cta">Kunjungi Stasiun</a>
+</nav>
+
+<main id="top">
+
+  <section class="hero wrap" id="demo">
+    <div class="eyebrow">PIXEL ART · SENJA MUSIM GUGUR</div>
+    <h1>Satu stasiun sepi, <span class="accent">senja yang tak pernah usai</span></h1>
+    <p class="hero-sub">
+      Kelopak sakura berguguran, lentera bergoyang pelan, dan kereta yang datang lalu pergi —
+      semuanya digambar ulang setiap frame di atas kanvas 192×108 piksel, ditemani ambience
+      angin dan lonceng angin yang dibangkitkan langsung oleh browser Anda.
+    </p>
+    <div class="hero-actions">
+      <a href="#fitur" class="btn btn-primary">Jelajahi Detailnya</a>
+      <a href="#audio" class="btn btn-ghost">Dengar Lapisan Suaranya</a>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage-frame">
+        <div class="stage-inner">
+          <canvas id="c" width="192" height="108"></canvas>
+          <div class="stage-caption" id="label">Autumn Sakura Station</div>
+          <button class="stage-sound" id="soundBtn">🔊 Aktifkan Suara</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="stats reveal-stagger">
+      <div class="stat reveal"><b>45</b><span>kelopak partikel berguguran</span></div>
+      <div class="stat reveal"><b>4</b><span>lapis gradasi langit senja</span></div>
+      <div class="stat reveal"><b>0</b><span>file audio — ambience dibangkitkan langsung</span></div>
+      <div class="stat reveal"><b>60fps</b><span>kanvas ringan, discale tajam</span></div>
+    </div>
+  </div>
+
+  <section class="features wrap" id="fitur">
+    <div class="section-head">
+      <div class="eyebrow">KENAPA INI TERASA HIDUP</div>
+      <h2>Setiap detail kecil punya alasan</h2>
+      <p>Dari goyangan lentera hingga kereta yang berhenti lalu datang lagi, setiap elemen dihitung
+        dengan fungsi waktu dan keacakan yang terkontrol supaya suasana terasa alami, bukan berulang secara kaku.</p>
+    </div>
+    <div class="feature-grid reveal-stagger">
+      <div class="feature-card reveal wide">
+        <div class="feature-icon">☾</div>
+        <h3>Langit senja empat lapis</h3>
+        <p>Gradien vertikal berpindah dari ungu malam ke jingga hangat, memberi kesan waktu yang membeku tepat di ambang senja — dilukis ulang tiap frame tanpa gambar latar statis.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">✿</div>
+        <h3>Sakura yang melambai</h3>
+        <p>Tiap klaster kelopak bergoyang dengan fase sinus sendiri, jadi kedua pohon tidak pernah bergerak dengan pola yang persis sama.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">❋</div>
+        <h3>Kelopak berguguran alami</h3>
+        <p>45 partikel dengan posisi awal acak berbibit tetap, kecepatan jatuh dan arah hanyut masing-masing berbeda tipis.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🚃</div>
+        <h3>Kereta datang &amp; pergi</h3>
+        <p>Kereta melintas dengan jendela menyala berkelip prosedural, lalu berhenti sejenak dengan jeda acak sebelum muncul kembali dari sisi layar.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">🏮</div>
+        <h3>Lentera bergoyang &amp; berkedip</h3>
+        <p>Setiap lentera punya fase ayunan dan kedipan cahaya sendiri lewat radial gradient, menghangatkan atap peron yang temaram.</p>
+      </div>
+      <div class="feature-card reveal">
+        <div class="feature-icon">◐</div>
+        <h3>Resolusi rendah, tampil tajam</h3>
+        <p>Digambar di kanvas 192×108 lalu diskalakan responsif dengan <code>image-rendering: pixelated</code>, tetap tajam di layar sekecil maupun selebar apa pun.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="audio wrap" id="audio">
+    <div class="section-head slide-left">
+      <div class="eyebrow">TELINGA JUGA DIAJAK HADIR</div>
+      <h2>Empat lapis ambience prosedural</h2>
+      <p>Tidak ada satu pun berkas audio yang dimuat — seluruh suasana suara dibangkitkan langsung lewat Web Audio API saat Anda menekan tombol suara.</p>
+    </div>
+    <div class="audio-panel">
+      <div class="audio-copy slide-left">
+        <h3>Kenapa dibangkitkan, bukan direkam</h3>
+        <p>Dengan osilator dan noise buffer yang dihasilkan di browser, suasana suara tetap ringan
+          untuk diunduh, mudah disesuaikan, dan tidak pernah terasa mengulang secara identik —
+          setiap kunjungan ke stasiun ini terdengar sedikit berbeda.</p>
+      </div>
+      <div class="audio-layers slide-right">
+        <div class="layer-row">
+          <span class="layer-dot" style="background:var(--sakura)"></span>
+          <div><h5>Angin lembut</h5><span>Noise buffer disaring band-pass, mengalun konstan sebagai dasar suasana.</span></div>
+        </div>
+        <div class="layer-row">
+          <span class="layer-dot" style="background:var(--amber)"></span>
+          <div><h5>Lonceng angin pentatonik</h5><span>Enam nada dipilih acak dengan jeda tak beraturan, meniru chime yang tertiup angin.</span></div>
+        </div>
+        <div class="layer-row">
+          <span class="layer-dot" style="background:var(--gold-line)"></span>
+          <div><h5>Pad akor hangat</h5><span>Empat akor bergantian setiap tujuh detik, memberi nuansa nostalgia yang lembut.</span></div>
+        </div>
+        <div class="layer-row">
+          <span class="layer-dot" style="background:var(--dusk)"></span>
+          <div><h5>Klakson kereta jarang</h5><span>Sesekali terdengar dari kejauhan, muncul di jeda waktu acak agar terasa alami.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="embed wrap" id="sematkan">
+    <div class="embed-panel">
+      <div class="embed-copy">
+        <h3>Tempel di proyek Anda</h3>
+        <p>Seluruh visual dan audio berjalan penuh di sisi klien — cocok sebagai latar ambient untuk halaman santai, layar tunggu, atau materi promosi bertema musiman.</p>
+        <ul class="embed-list">
+          <li>Satu file HTML mandiri — tidak ada proses build atau paket eksternal.</li>
+          <li>Kanvas menyesuaikan lebar wadahnya secara responsif, tetap tajam berkat rendering pixelated.</li>
+          <li>Suara baru aktif setelah pengguna menekan tombol, sesuai kebijakan autoplay browser modern.</li>
+          <li>Tidak ada permintaan jaringan tambahan dan tidak ada pelacakan pengguna.</li>
+        </ul>
+      </div>
+      <div class="code-side"><pre><span class="c-com">&lt;!-- sematkan langsung --&gt;</span>
+<span class="c-tag">&lt;canvas</span> <span class="c-attr">id</span>=<span class="c-str">"c"</span><span class="c-tag">&gt;&lt;/canvas&gt;</span>
+<span class="c-tag">&lt;script</span> <span class="c-attr">src</span>=<span class="c-str">"sakura-station.js"</span><span class="c-tag">&gt;&lt;/script&gt;</span>
+
+<span class="c-com">// aktifkan ambience audio</span>
+<span class="c-com">// klik tombol 🔊 di pojok kiri atas kanvas</span>
+<span class="c-com">// klik sekali lagi untuk membisukan</span></pre></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap footer-row">
+    <a href="#top" class="logo"><span class="logo-mark"></span>SAKURA STATION</a>
+    <span>Kanvas pixel ambient · dibuat murni dengan JavaScript, Canvas API &amp; Web Audio API.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- Hamburger / mobile menu ---------------- */
+  const hamburger = document.getElementById('hamburger');
+  const mobileMenu = document.getElementById('mobileMenu');
+  function closeMenu(){
+    hamburger.classList.remove('open');
+    mobileMenu.classList.remove('open');
+    hamburger.setAttribute('aria-expanded','false');
+  }
+  hamburger.addEventListener('click', ()=>{
+    const isOpen = hamburger.classList.toggle('open');
+    mobileMenu.classList.toggle('open', isOpen);
+    hamburger.setAttribute('aria-expanded', String(isOpen));
+  });
+  mobileMenu.querySelectorAll('a').forEach(a=> a.addEventListener('click', closeMenu));
+
+  /* ---------------- Scroll reveal ---------------- */
+  const revealEls = document.querySelectorAll('.reveal, .slide-left, .slide-right');
+  if('IntersectionObserver' in window){
+    const io = new IntersectionObserver((entries)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(el=> io.observe(el));
+  } else {
+    revealEls.forEach(el=> el.classList.add('in-view'));
+  }
+
+  /* ---------------- Ambient petal field (page chrome, lightweight CSS-only) ---------------- */
+  const field = document.getElementById('petalField');
+  if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const count = window.innerWidth < 640 ? 10 : 18;
+    for(let i=0;i<count;i++){
+      const s = document.createElement('span');
+      const left = Math.random()*100;
+      const dur = 12 + Math.random()*14;
+      const delay = -Math.random()*dur;
+      const drift = (Math.random()*60 - 30) + 'px';
+      s.style.left = left + 'vw';
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = delay + 's';
+      s.style.setProperty('--drift', drift);
+      s.style.opacity = (0.3 + Math.random()*0.35).toFixed(2);
+      field.appendChild(s);
+    }
+  }
+})();
+</script>
+
+<script>
+/* ============================================================
+   ANIMASI & AUDIO ASLI — logika tidak diubah, hanya elemen
+   #label dan #soundBtn kini berada di dalam bingkai stage.
+============================================================ */
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W = canvas.width, H = canvas.height;
+
+function seededRand(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+// ---------- Sky (dusk gradient) ----------
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, H * 0.7);
+  g.addColorStop(0, '#2a1a3a');
+  g.addColorStop(0.4, '#5a2f4a');
+  g.addColorStop(0.7, '#c96a5a');
+  g.addColorStop(1, '#f4a86a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H * 0.65);
+  ctx.fillStyle = '#f4a86a';
+  ctx.fillRect(0, H * 0.6, W, H * 0.1);
+}
+
+// ---------- Sun ----------
+function drawSun() {
+  const sx = W * 0.75, sy = H * 0.42, sr = 12;
+  const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, sr * 3);
+  g.addColorStop(0, 'rgba(255,220,150,0.4)');
+  g.addColorStop(1, 'rgba(255,180,100,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(sx - sr*3, sy - sr*3, sr*6, sr*6);
+  ctx.fillStyle = '#fff0c8';
+  ctx.beginPath();
+  ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ---------- Distant mountains ----------
+function drawMountains() {
+  ctx.fillStyle = '#4a3050';
+  ctx.beginPath();
+  ctx.moveTo(0, H * 0.62);
+  for (let x = 0; x <= W; x += 12) {
+    const y = H * 0.62 - Math.sin(x * 0.02) * 10 - Math.cos(x * 0.008) * 8;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H * 0.62);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// ---------- Sakura trees (silhouette with blossom clusters) ----------
+const treePositions = [
+  { x: 22, y: H * 0.62, scale: 1.3 },
+  { x: 178, y: H * 0.6, scale: 1.1 }
+];
+function drawSakuraTree(pos, t) {
+  const { x, y, scale } = pos;
+  ctx.fillStyle = '#241418';
+  // trunk
+  ctx.fillRect(x - 1, y - 22 * scale, 2 * scale, 22 * scale);
+  ctx.fillRect(x - 5 * scale, y - 26 * scale, 3 * scale, 8 * scale);
+  ctx.fillRect(x + 2 * scale, y - 24 * scale, 3 * scale, 6 * scale);
+  // blossom clusters
+  const clusters = [
+    [0, -30, 10], [-6, -26, 7], [6, -25, 7], [-3, -20, 6], [4, -18, 6]
+  ];
+  clusters.forEach(([ox, oy, r], i) => {
+    const sway = Math.sin(t * 0.02 + i) * 0.6;
+    ctx.fillStyle = i % 2 === 0 ? '#ff9fc0' : '#ffc0d8';
+    ctx.beginPath();
+    ctx.arc(x + ox * scale + sway, y + oy * scale, r * scale, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+// ---------- Falling petals ----------
+const petals = [];
+const pRnd = seededRand(9);
+for (let i = 0; i < 45; i++) {
+  petals.push({
+    x: pRnd() * W,
+    y: pRnd() * H,
+    speed: 0.15 + pRnd() * 0.25,
+    drift: pRnd() * Math.PI * 2,
+    size: 1 + pRnd() * 1
+  });
+}
+function drawPetals(t) {
+  petals.forEach(p => {
+    p.y += p.speed;
+    p.drift += 0.02;
+    p.x += Math.sin(p.drift) * 0.25;
+    if (p.y > H) { p.y = -4; p.x = Math.random() * W; }
+    ctx.fillStyle = 'rgba(255,190,210,0.85)';
+    ctx.fillRect(p.x, p.y, p.size, p.size);
+  });
+}
+
+// ---------- Platform + station structure ----------
+const platformY = H * 0.78;
+function drawPlatform() {
+  ctx.fillStyle = '#1c1418';
+  ctx.fillRect(0, platformY, W, H - platformY);
+  ctx.fillStyle = '#2a2024';
+  ctx.fillRect(0, platformY, W, 3);
+  // edge warning line
+  ctx.fillStyle = '#e0c060';
+  for (let x = 0; x < W; x += 6) ctx.fillRect(x, platformY + 3, 3, 1);
+
+  // roof structure
+  ctx.fillStyle = '#241a1e';
+  ctx.fillRect(0, H * 0.5, W, 3);
+  for (let x = 10; x < W; x += 40) {
+    ctx.fillRect(x, H * 0.5, 2, platformY - H * 0.5);
+  }
+}
+
+// ---------- Lanterns hanging from roof ----------
+const lanterns = [];
+for (let x = 20; x < W; x += 40) lanterns.push({ x, phase: Math.random() * Math.PI * 2 });
+function drawLanterns(t) {
+  lanterns.forEach(l => {
+    const sway = Math.sin(t * 0.03 + l.phase) * 2;
+    const ly = H * 0.5 + 3;
+    ctx.strokeStyle = '#1a1214';
+    ctx.beginPath();
+    ctx.moveTo(l.x, ly);
+    ctx.lineTo(l.x + sway, ly + 6);
+    ctx.stroke();
+    const flick = 0.75 + Math.sin(t * 0.2 + l.phase) * 0.25;
+    const g = ctx.createRadialGradient(l.x + sway, ly + 9, 0, l.x + sway, ly + 9, 10);
+    g.addColorStop(0, `rgba(255,150,90,${0.3 * flick})`);
+    g.addColorStop(1, 'rgba(255,120,60,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(l.x + sway - 10, ly - 1, 20, 20);
+    ctx.fillStyle = `rgba(255,140,80,${flick})`;
+    ctx.fillRect(l.x + sway - 2, ly + 6, 4, 5);
+    ctx.fillStyle = '#3a1a14';
+    ctx.fillRect(l.x + sway - 2, ly + 5, 4, 1);
+    ctx.fillRect(l.x + sway - 2, ly + 11, 4, 1);
+  });
+}
+
+// ---------- Bench + waiting figure ----------
+function drawBench() {
+  const bx = 60, by = platformY - 2;
+  ctx.fillStyle = '#241a14';
+  ctx.fillRect(bx, by, 16, 2);
+  ctx.fillRect(bx, by + 2, 1, 4);
+  ctx.fillRect(bx + 15, by + 2, 1, 4);
+  // figure sitting
+  ctx.fillStyle = '#0a0808';
+  ctx.fillRect(bx + 6, by - 6, 4, 6);
+  ctx.beginPath();
+  ctx.arc(bx + 8, by - 8, 2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ---------- Train passing with lit windows ----------
+let trainX = -220;
+let trainActive = true;
+let trainPauseTimer = 0;
+function drawTrain(t) {
+  if (!trainActive) {
+    trainPauseTimer--;
+    if (trainPauseTimer <= 0) {
+      trainActive = true;
+      trainX = -220;
+    }
+    return;
+  }
+  trainX += 0.9;
+  const ty = platformY - 26;
+  ctx.fillStyle = '#3a4048';
+  ctx.fillRect(trainX, ty, 210, 24);
+  ctx.fillStyle = '#2a3038';
+  ctx.fillRect(trainX, ty + 20, 210, 4);
+  // windows
+  for (let i = 0; i < 12; i++) {
+    const wx = trainX + 8 + i * 17;
+    const lit = Math.sin(i * 3 + trainX * 0.01) > -0.3;
+    ctx.fillStyle = lit ? '#ffe8a8' : '#1a2028';
+    ctx.fillRect(wx, ty + 5, 10, 8);
+    if (lit) {
+      ctx.fillStyle = 'rgba(0,0,0,0.3)';
+      ctx.fillRect(wx + 2, ty + 6, 1, 6);
+    }
+  }
+  // roof line highlight
+  ctx.fillStyle = '#4a5058';
+  ctx.fillRect(trainX, ty, 210, 2);
+  // motion streaks
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  for (let i = 0; i < 4; i++) {
+    ctx.fillRect(trainX - 10 - i * 8, ty + 4 + i * 5, 8, 1);
+  }
+  if (trainX > W + 20) {
+    trainActive = false;
+    trainPauseTimer = 260 + Math.random() * 200;
+  }
+}
+
+// ---------- Overlay ----------
+function drawOverlay() {
+  const g = ctx.createRadialGradient(W/2, H/2, H/3, W/2, H/2, H);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(20,5,10,0.45)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+}
+
+let t = 0;
+function loop() {
+  t += 1;
+  drawSky();
+  drawSun();
+  drawMountains();
+  treePositions.forEach(p => drawSakuraTree(p, t));
+  drawPlatform();
+  drawLanterns(t);
+  drawBench();
+  drawTrain(t);
+  drawPetals(t);
+  drawOverlay();
+  requestAnimationFrame(loop);
+}
+loop();
+
+// ================= AUDIO: Autumn station ambience =================
+let audioCtx, masterGain, isPlaying = false;
+const soundBtn = document.getElementById('soundBtn');
+
+function buildNoiseBuffer(ctx, seconds) {
+  const bufferSize = ctx.sampleRate * seconds;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+  return buffer;
+}
+
+function startAudio() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain();
+  masterGain.gain.value = 0.5;
+  masterGain.connect(audioCtx.destination);
+
+  // ---- Gentle wind bed ----
+  const windBuf = buildNoiseBuffer(audioCtx, 4);
+  const windSrc = audioCtx.createBufferSource();
+  windSrc.buffer = windBuf;
+  windSrc.loop = true;
+  const windFilter = audioCtx.createBiquadFilter();
+  windFilter.type = 'bandpass';
+  windFilter.frequency.value = 700;
+  windFilter.Q.value = 0.5;
+  const windGain = audioCtx.createGain();
+  windGain.gain.value = 0.035;
+  windSrc.connect(windFilter).connect(windGain).connect(masterGain);
+  windSrc.start();
+
+  // ---- Wind chime (pentatonic, random triggers) ----
+  const chimeNotes = [523.3, 587.3, 659.3, 784, 880, 987.8];
+  function playChime() {
+    if (!isPlaying) { setTimeout(playChime, 3000); return; }
+    const now = audioCtx.currentTime;
+    const freq = chimeNotes[Math.floor(Math.random() * chimeNotes.length)];
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(0.05, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+    osc.connect(g).connect(masterGain);
+    osc.start(now);
+    osc.stop(now + 2.3);
+    setTimeout(playChime, 2500 + Math.random() * 5000);
+  }
+  setTimeout(playChime, 1500);
+
+  // ---- Soft acoustic-style pad (warm nostalgic chords) ----
+  const padFilter = audioCtx.createBiquadFilter();
+  padFilter.type = 'lowpass';
+  padFilter.frequency.value = 1000;
+  const padGain = audioCtx.createGain();
+  padGain.gain.value = 0.06;
+  padFilter.connect(padGain).connect(masterGain);
+  const chords = [
+    [261.6, 329.6, 392],   // C
+    [220, 261.6, 349.2],   // Am7ish
+    [174.6, 220, 261.6],   // F
+    [196, 246.9, 293.6]    // G
+  ];
+  let idx = 0;
+  function playChord() {
+    const now = audioCtx.currentTime;
+    const chord = chords[idx % chords.length];
+    idx++;
+    chord.forEach(f => {
+      const osc = audioCtx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.value = f;
+      const g = audioCtx.createGain();
+      g.gain.setValueAtTime(0, now);
+      g.gain.linearRampToValueAtTime(1, now + 1.8);
+      g.gain.linearRampToValueAtTime(0, now + 6.5);
+      osc.connect(g).connect(padFilter);
+      osc.start(now);
+      osc.stop(now + 6.6);
+    });
+    setTimeout(playChord, 7000);
+  }
+  playChord();
+
+  // ---- Occasional distant train horn ----
+  function playHorn() {
+    setTimeout(() => {
+      if (isPlaying) {
+        const now = audioCtx.currentTime;
+        [220, 277].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.value = f;
+          const g = audioCtx.createGain();
+          const filt = audioCtx.createBiquadFilter();
+          filt.type = 'lowpass';
+          filt.frequency.value = 800;
+          g.gain.setValueAtTime(0, now);
+          g.gain.linearRampToValueAtTime(0.04, now + 0.3);
+          g.gain.linearRampToValueAtTime(0.03, now + 1.2);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 2);
+          osc.connect(filt).connect(g).connect(masterGain);
+          osc.start(now);
+          osc.stop(now + 2.1);
+        });
+      }
+      playHorn();
+    }, 15000 + Math.random() * 15000);
+  }
+  playHorn();
+
+  isPlaying = true;
+}
+
+soundBtn.addEventListener('click', () => {
+  if (!audioCtx) {
+    startAudio();
+    soundBtn.textContent = '🔊 Suara Aktif';
+    setTimeout(() => { soundBtn.style.opacity = '0.35'; }, 1500);
+  } else {
+    isPlaying = !isPlaying;
+    masterGain.gain.setTargetAtTime(isPlaying ? 0.5 : 0, audioCtx.currentTime, 0.2);
+    soundBtn.textContent = isPlaying ? '🔊 Suara Aktif' : '🔇 Suara Mati';
+    soundBtn.style.opacity = '0.35';
+  }
+});
+soundBtn.addEventListener('mouseenter', () => { soundBtn.style.opacity = '1'; });
+soundBtn.addEventListener('mouseleave', () => { if (audioCtx) soundBtn.style.opacity = '0.35'; });
+</script>
+</body>
+</html>
